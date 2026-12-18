@@ -3,7 +3,7 @@
  * @author Riolubruh
  * @authorLink https://github.com/riolubruh
  * @description Allows you to send voice messages like on mobile. To do so, click the upload button and click Send Voice Message.
- * @version 0.1.17
+ * @version 0.1.18
  * @invite HfFxUbgsBc
  * @source https://github.com/riolubruh/VoiceMessages
  */
@@ -58,22 +58,23 @@ const config = {
 			"discord_id": "359063827091816448",
 			"github_username": "riolubruh"
 		}],
-		"version": "0.1.17",
+		"version": "0.1.18",
 		"description": "Allows you to send voice messages like on mobile. To do so, click the upload button and click Send Voice Message.",
 		"github": "https://github.com/riolubruh/VoiceMessages",
 		"github_raw": "https://raw.githubusercontent.com/riolubruh/VoiceMessages/main/VoiceMessages.plugin.js"
 	},
 	changelog: [
 		{
-			title: "0.1.17",
+			title: "0.1.18",
 			items: [
-				"Fix modal not opening after Discord update."
+				"Fixed Voice Download option causing a crash on Discord Canary.",
+				"Fixed Voice Download option in plugin settings being impossible to disable."
 			]
 		}
 	],
 	settingsPanel: [
 		{ type: "switch", id: "skipMetadata", name: "Skip Metadata Calculation", note: "Skips processing the metadata of the audio file. Prevents a crash when attempting to upload really long audio files, but causes a flat waveform.", value: () => settings.skipMetadata },
-		{ type: "switch", id: "screenSharing", name: "Voice Download", note: "Enables my port of Vencord's voiceDownload plugin to BetterDiscord, adding a download button to voice messages.", value: () => settings.voiceDownload }
+		{ type: "switch", id: "voiceDownload", name: "Voice Download", note: "Enables my port of Vencord's voiceDownload plugin to BetterDiscord, adding a download button to voice messages.", value: () => settings.voiceDownload }
 	],
 	"main": "VoiceMessages.plugin.js"
 };
@@ -90,7 +91,7 @@ const EMPTY_META = {
 let settings = {};
 
 // #region Modules
-const { React, Webpack, UI, Patcher, Data, ContextMenu, Logger, DOM, Plugins, Components, ReactUtils } = new BdApi("VoiceMessages");
+const { React, Webpack, UI, Patcher, Data, ContextMenu, Logger, DOM, Plugins, Components, ReactUtils, Utils } = new BdApi("VoiceMessages");
 const { createElement, useState, useEffect, useMemo, cloneElement } = React;
 
 const {
@@ -577,7 +578,11 @@ module.exports = class VoiceMessages {
 		return UI.buildSettingsPanel({
 			settings: config.settingsPanel,
 			onChange: (category, id, value) => {
+				console.log(settings);
+				console.log(id);
+				console.log(value);
 				settings[id] = value;
+
 				this.saveAndUpdate();
 			}
 		})
@@ -587,7 +592,7 @@ module.exports = class VoiceMessages {
 		controller.abort();
         controller = new AbortController();
 		Data.save("settings", settings);
-		Patcher.unpatchAll();	
+		Patcher.unpatchAll();
 		this.patchPopoutMenu();
 		if (settings.voiceDownload) this.patchVoiceMessage();
 	}
@@ -699,7 +704,10 @@ module.exports = class VoiceMessages {
 					return;
 				}
 
-				ret.props.children.push(createElement("a", {
+				//this is retarded but at this point who even cares?
+				let props = Utils.findInTree(ret, x=>x?.children?.length > 6, {walkable:["props", "children"]})
+
+				props.children.push(createElement("a", {
 					className: "bd-voice-download",
 					href,
 					onClick: function (e) { e => e.stopPropagation() },
