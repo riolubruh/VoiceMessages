@@ -578,11 +578,7 @@ module.exports = class VoiceMessages {
 		return UI.buildSettingsPanel({
 			settings: config.settingsPanel,
 			onChange: (category, id, value) => {
-				console.log(settings);
-				console.log(id);
-				console.log(value);
 				settings[id] = value;
-
 				this.saveAndUpdate();
 			}
 		})
